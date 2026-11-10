@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { openStore } from "./store.mjs";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const port = Number(process.env.PORT || 4317);
+const host = process.env.HOST || "127.0.0.1";
 const store = openStore(
   resolve(
     process.env.COMPASS_DATA_DIR || resolve(root, "data"),
@@ -104,7 +105,7 @@ const server = http.createServer(async (req, res) => {
     json(res, 500, { error: "Could not load your workspace" });
   }
 });
-server.listen(port, "127.0.0.1", () =>
+server.listen(port, host, () =>
   console.log(`Daily Compass → http://localhost:${port}`),
 );
 async function close() {

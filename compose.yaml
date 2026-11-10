@@ -1,0 +1,13 @@
+services:
+  compass:
+    build: .
+    ports:
+      - "127.0.0.1:4317:4317"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

@@ -4,6 +4,25 @@ A small, local daily workspace: do one task, organize the day, keep your vision 
 
 ## Run
 
+### Docker
+
+With Docker Desktop running:
+
+```sh
+docker compose up -d --build
+```
+
+Open http://localhost:4317. The container uses the existing `data/` directory,
+so your saved workspace survives container rebuilds and restarts. Personal data
+is excluded from the image and Git. Only this computer can access the published port.
+
+```sh
+docker compose logs -f       # View logs
+docker compose down          # Stop; keeps data/
+```
+
+### Without Docker
+
 Requires Node.js 24 or newer.
 
 ```sh
