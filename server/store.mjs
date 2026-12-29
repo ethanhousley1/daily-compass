@@ -43,13 +43,7 @@ export function validState(s) {
     return false;
   if (!s.goals.every((g) => Number.isFinite(g.target) && g.target > 0))
     return false;
-  return Object.values(s.days).every(
-    (d) =>
-      d &&
-      typeof d.priority === "string" &&
-      Array.isArray(d.done) &&
-      Array.isArray(d.wins),
-  );
+  return Object.values(s.days).every((d) => d && Array.isArray(d.done));
 }
 export function openStore(path) {
   mkdirSync(dirname(path), { recursive: true });

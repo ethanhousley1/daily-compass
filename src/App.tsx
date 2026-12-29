@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import {
   Compass,
-  Sun,
   ArrowUpRight,
   Plus,
   Check,
@@ -10,16 +9,9 @@ import {
   X,
   Trash2,
   Pencil,
-  ArrowLeft,
   Download,
   Upload,
-  Leaf,
   Target,
-  Users,
-  Lightbulb,
-  Mountain,
-  CalendarDays,
-  CheckCircle2,
   RotateCcw,
 } from "lucide-react";
 import JobHunt from "./JobHunt";
@@ -35,11 +27,8 @@ type State = {
   days: Record<
     string,
     {
-      priority: string;
       done: string[];
-      wins: Item[];
       short: boolean;
-      closed?: boolean;
       notes?: string;
       focusId?: string;
     }
@@ -98,7 +87,6 @@ const initial: State = {
       kind: "Action",
       target: 10,
       period: "week",
-      unit: "people",
       start: localDate(),
       baseline: 0,
     },
@@ -109,7 +97,6 @@ const initial: State = {
       kind: "Action",
       target: 2,
       period: "week",
-      unit: "sessions",
       start: localDate(),
       baseline: 0,
     },
@@ -120,7 +107,6 @@ const initial: State = {
       kind: "Outcome",
       target: 3,
       period: "total",
-      unit: "interviews",
       start: localDate(),
       baseline: 0,
     },
@@ -132,7 +118,6 @@ const initial: State = {
       note: "Meaningful work. New connections. A place to call home.",
       area: "Career",
       style: "city",
-      goal: "interviews",
       image: "",
     },
     {
@@ -141,7 +126,6 @@ const initial: State = {
       note: "Stay curious. Spend time outside. Be present with people.",
       area: "Personal",
       style: "mountain",
-      goal: "",
       image: "",
     },
   ],
@@ -286,9 +270,7 @@ export default function App() {
     timer = useRef<any>(null),
     importRef = useRef<HTMLInputElement>(null);
   const day = s.days[dayKey] || {
-    priority: "",
     done: [],
-    wins: [],
     short: false,
   };
   useEffect(() => {
@@ -375,9 +357,7 @@ export default function App() {
         ...prev.days,
         [dayKey]: {
           ...(prev.days[dayKey] || {
-            priority: "",
             done: [],
-            wins: [],
             short: false,
           }),
           ...p,
@@ -396,7 +376,6 @@ export default function App() {
             kind: "Action",
             period: "week",
             target: 5,
-            unit: "times",
             style: "mountain",
             baseline: true,
             review: localDate(),
@@ -427,21 +406,7 @@ export default function App() {
       ...Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement)),
     };
     const kind = modal.kind;
-    if (kind === "win") {
-      const win = {
-        id: uid(),
-        title: formDraft.title,
-        area: formDraft.area,
-        date: dayKey,
-      };
-      update((p) => {
-        const d = p.days[dayKey] || day;
-        return {
-          ...p,
-          days: { ...p.days, [dayKey]: { ...d, wins: [...d.wins, win] } },
-        };
-      });
-    } else if (kind === "area") {
+    if (kind === "area") {
       const name = formDraft.title.trim();
       if (!s.areas.includes(name))
         update((p) => ({ ...p, areas: [...p.areas, name] }));
@@ -795,7 +760,7 @@ export default function App() {
                   ? "Follow-ups"
                   : page === "goals"
                     ? "Goals"
-                    : "Process improvements"}
+                    : "Improve"}
             <span>
               {dayKey &&
                 new Date(dayKey + "T12:00:00").toLocaleDateString(undefined, {
@@ -827,7 +792,7 @@ export default function App() {
               .map(([date, d]) => (
                 <article className="history-row" key={date}>
                   <small>{date}</small>
-                  <h2>{d.priority || "Daily notes"}</h2>
+                  <h2>Daily notes</h2>
                   <p>{d.notes || "No notes recorded."}</p>
                   <small>
                     {s.tasks.filter((t) => t.date === date && t.done).length}{" "}
@@ -1221,6 +1186,17 @@ export default function App() {
                     {f.area}
                     {f.last && ` · Last contact ${f.last}`}
                   </small>
+                  {f.source && /^https?:\/\//.test(f.source) && (
+                    <a
+                      className="follow-link"
+                      href={f.source}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Open link for ${f.title}`}
+                    >
+                      Open link <ArrowUpRight size={12} />
+                    </a>
+                  )}
                 </div>
                 <button
                   className="date-button"
@@ -1314,7 +1290,7 @@ export default function App() {
           >
             <div className="section-heading">
               <h2 id="modal-title">
-                {modal.item ? "Edit" : modal.kind === "win" ? "Capture" : "Add"}{" "}
+                {modal.item ? "Edit" : "Add"}{" "}
                 {
                   (
                     {
@@ -1322,9 +1298,8 @@ export default function App() {
                       routines: "a process step",
                       followups: "a follow-up",
                       goals: "a goal",
-                      visions: "a possibility",
-                      improvements: "an experiment",
-                      win: "a win",
+                      visions: "a vision",
+                      improvements: "an improvement",
                       area: "a life area",
                     } as any
                   )[modal.kind]
@@ -1403,10 +1378,7 @@ export default function App() {
                     "Type",
                     ["Action", "Outcome"].map((x) => ({ value: x, label: x })),
                   )}
-                  <div className="form-row">
-                    {field("target", "Target", "number", true)}
-                    {field("unit", "Unit (people, sessions…)", "text", true)}
-                  </div>
+                  {field("target", "Target", "number", true)}
                   {select("period", "Tracking period", [
                     { value: "week", label: "Weekly (resets Monday)" },
                     { value: "month", label: "Monthly" },
@@ -1419,10 +1391,6 @@ export default function App() {
               {modal.kind === "visions" && (
                 <>
                   {field("note", "Why this matters", "textarea")}
-                  {select("goal", "Connect to a goal", [
-                    { value: "", label: "No linked goal" },
-                    ...s.goals.map((g) => ({ value: g.id, label: g.title })),
-                  ])}
                   {select("style", "Illustration", [
                     { value: "city", label: "City & possibility" },
                     { value: "mountain", label: "Mountains & open space" },
@@ -1505,7 +1473,7 @@ export default function App() {
                   Cancel
                 </button>
                 <button type="submit" className="solid-button">
-                  Save {modal.kind === "win" ? "win" : "changes"}
+                  Save
                   <Check size={15} />
                 </button>
               </div>

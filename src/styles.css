@@ -677,6 +677,13 @@ main {
   margin: 7px 0;
   line-height: 1.6;
 }
+.follow-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 10px;
+  font-size: 11px;
+}
 .date-button {
   color: #9da991;
   font-size: 11px;

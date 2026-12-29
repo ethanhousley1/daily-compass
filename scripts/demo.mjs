@@ -54,23 +54,21 @@ export function demoData(today) {
     followups: [
       { id: "f1", title: "Jamie Rivers · Acme", area: "Career", status: "Next action", next: "Send the thank-you note and ask about the design team.", note: "", date: today, last: day(-1), source: "" },
       { id: "f2", title: "Library book club", area: "Personal", status: "Next action", next: "Confirm next month's date.", note: "", date: day(2), last: "", source: "" },
-      { id: "f3", title: "Priya Stone · Globex", area: "Career", status: "Waiting", next: "Hear back about a coffee chat.", note: "", date: day(4), last: day(-3), source: "" },
+      { id: "f3", title: "Priya Stone · Globex", area: "Career", status: "Waiting", next: "Hear back about a coffee chat.", note: "", date: day(4), last: day(-3), source: "https://example.com/priya" },
     ],
     goals: [
-      { id: "deep-work", title: "Focused work sessions", area: "Career", kind: "Action", target: 5, period: "week", unit: "sessions", start: day(-30), baseline: 0 },
-      { id: "movement", title: "Move for 30 minutes", area: "Wellbeing", kind: "Action", target: 4, period: "week", unit: "times", start: day(-30), baseline: 0 },
-      { id: "conversations", title: "Useful conversations", area: "Career", kind: "Outcome", target: 10, period: "total", unit: "conversations", start: day(-30), baseline: 6 },
+      { id: "deep-work", title: "Focused work sessions", area: "Career", kind: "Action", target: 5, period: "week", start: day(-30), baseline: 0 },
+      { id: "movement", title: "Move for 30 minutes", area: "Wellbeing", kind: "Action", target: 4, period: "week", start: day(-30), baseline: 0 },
+      { id: "conversations", title: "Useful conversations", area: "Career", kind: "Outcome", target: 10, period: "total", start: day(-30), baseline: 6 },
     ],
     visions: [
-      { id: "city", title: "Do work that matters", note: "Useful products. Good people. Room to grow.", area: "Career", style: "city", goal: "conversations", image: "" },
-      { id: "space", title: "Make room for a full life", note: "Stay curious. Spend time outside. Be present.", area: "Personal", style: "mountain", goal: "", image: "" },
+      { id: "city", title: "Do work that matters", note: "Useful products. Good people. Room to grow.", area: "Career", style: "city", image: "" },
+      { id: "space", title: "Make room for a full life", note: "Stay curious. Spend time outside. Be present.", area: "Personal", style: "mountain", image: "" },
     ],
     improvements: [],
     days: {
       [today]: {
-        priority: "",
         done: ["direction"],
-        wins: [],
         short: false,
         focusId: "demo-1",
         notes: "Dentist at 3. Pick up the library hold.",

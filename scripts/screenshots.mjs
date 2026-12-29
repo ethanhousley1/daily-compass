@@ -10,7 +10,6 @@ const shots = [
   { name: "today", width: 1280, height: 720 },
   { name: "job-hunt", tab: "Job hunt", ready: "Applications that need you", width: 1280, height: 720 },
   { name: "applications", tab: "Job hunt", ready: "Applications that need you", view: "Applications", width: 1280, height: 720 },
-  { name: "phone", width: 390, height: 844 },
 ];
 
 mkdirSync(out, { recursive: true });

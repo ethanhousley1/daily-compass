@@ -41,5 +41,10 @@ test("Old backups are compatible; malformed state cannot replace valid records",
     !validState({ ...state, goals: [{ id: "g", title: "Goal", target: 0 }] }),
   );
   assert.ok(!validState({ ...state, days: { today: null } }));
+  assert.ok(validState({ ...state, days: { today: { done: [] } } }));
+  // Older versions also saved a priority and wins for each day.
+  assert.ok(
+    validState({ ...state, days: { today: { priority: "", done: [], wins: [] } } }),
+  );
   assert.ok(!validState({ ...state, routines: [{}] }));
 });
