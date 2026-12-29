@@ -5,6 +5,14 @@ services:
       - "127.0.0.1:4317:4317"
     volumes:
       - ./data:/app/data
+      - type: bind
+        source: ${JOB_HUNT_DIR:-../job-hunt}
+        target: /job-hunt
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      JOB_HUNT_DIR: /job-hunt
     restart: unless-stopped
     init: true
     security_opt:

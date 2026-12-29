@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openStore } from "./store.mjs";
+import { loadJobHunt, openJobHuntFile } from "./jobhunt.mjs";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const port = Number(process.env.PORT || 4317);
 const host = process.env.HOST || "127.0.0.1";
@@ -11,6 +12,9 @@ const store = openStore(
     process.env.COMPASS_DATA_DIR || resolve(root, "data"),
     "compass.sqlite",
   ),
+);
+const jobHuntDir = resolve(
+  process.env.JOB_HUNT_DIR || resolve(root, "../job-hunt"),
 );
 const dev = process.argv.includes("--dev");
 const vite = dev
@@ -77,6 +81,33 @@ const server = http.createServer(async (req, res) => {
       } catch {
         return json(res, 400, { error: "Invalid backup or state" });
       }
+    }
+    if (
+      url.pathname === "/api/job-hunt" ||
+      url.pathname === "/api/job-hunt/file"
+    ) {
+      if (req.method !== "GET")
+        return json(res, 405, { error: "Method not allowed" });
+      if (url.pathname === "/api/job-hunt") {
+        const asked = url.searchParams.get("today") || "";
+        const today = /^\d{4}-\d{2}-\d{2}$/.test(asked)
+          ? asked
+          : new Date().toISOString().slice(0, 10);
+        return json(res, 200, await loadJobHunt(jobHuntDir, today));
+      }
+      const file = await openJobHuntFile(
+        jobHuntDir,
+        url.searchParams.get("path") || "",
+      );
+      if (!file) return json(res, 404, { error: "Not found" });
+      if (file.type === "text") return json(res, 200, { text: file.body });
+      res.writeHead(200, {
+        "Content-Type": file.type,
+        "Content-Disposition": "inline",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      });
+      return res.end(file.body);
     }
     if (vite)
       return vite.middlewares(req, res, () =>

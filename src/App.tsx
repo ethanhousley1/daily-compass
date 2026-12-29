@@ -22,6 +22,7 @@ import {
   CheckCircle2,
   RotateCcw,
 } from "lucide-react";
+import JobHunt from "./JobHunt";
 type Item = { id: string; [key: string]: any };
 type State = {
   tasks: Item[];
@@ -712,6 +713,7 @@ export default function App() {
         <nav aria-label="Main navigation">
           {[
             ["today", "Today"],
+            ["jobhunt", "Job hunt"],
             ["followups", "Follow-ups"],
             ["goals", "Goals"],
             ["improve", "Improve"],
@@ -787,6 +789,8 @@ export default function App() {
               ? "History"
               : page === "today"
                 ? "Today"
+                : page === "jobhunt"
+                  ? "Job hunt"
                 : page === "followups"
                   ? "Follow-ups"
                   : page === "goals"
@@ -801,6 +805,7 @@ export default function App() {
                 })}
             </span>
           </h1>
+          {(page !== "jobhunt" || history) && (
           <label className="area-filter">
             <span>Area</span>
             <select
@@ -813,6 +818,7 @@ export default function App() {
               ))}
             </select>
           </label>
+          )}
         </div>
         {history ? (
           <div className="secondary-view">
@@ -830,6 +836,8 @@ export default function App() {
                 </article>
               ))}
           </div>
+        ) : page === "jobhunt" ? (
+          <JobHunt today={dayKey} />
         ) : page === "today" ? (
           <div className="workspace">
             <section className="focus-pane" aria-label="Task workspace">

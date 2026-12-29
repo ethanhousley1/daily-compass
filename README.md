@@ -36,11 +36,20 @@ Open http://localhost:4317. For development, run `npm run dev` instead.
 ## Layout
 
 - **Today:** task workspace with working notes and completion, daily tasks/inbox, recurring process, day notes, vision board, and a short goal summary. The desktop workspace fits a 1280 × 720 viewport. Long lists scroll inside their section; mobile stacks the sections.
+- **Job hunt:** this week's plan, applications, saved jobs, people and notes, read live from a separate Markdown folder. View only.
 - **Follow-ups:** next actions, waiting, and completed items.
 - **Goals:** editable action and outcome goals. A task can count toward a goal when completed; reopening reverses its contribution.
 - **Improve:** observations, experiments, review dates, and lessons.
 
 There is no hero section or small-wins section. Daily notes and task notes save as you type. Tasks can be moved from the inbox into today, focused, completed, reopened, edited, and assigned to a date. Weekly goals reset on Monday; monthly goals reset at the start of the month. Activity history is preserved.
+
+## Job hunt tab
+
+The tab reads a job-hunt folder on this computer each time it loads. It expects the folder next to this one, at `../job-hunt`. To use another location, set `JOB_HUNT_DIR` before starting (Docker Compose reads it too). Docker mounts the folder read-only, and none of its contents go into the image, the database or Git.
+
+It reads `applications/STATUS_INDEX.md`, `leads/PEOPLE.md`, `leads/CONTACT_TRACKER.md` (lead IDs only), `roles/JOBS_TO_APPLY.md`, `TO_DO.md`, the newest `WEEK_PLAN_*.md` and `interviews/`. Edit those files to change what the tab shows, then choose Refresh. A warning appears when an application folder or a lead is missing from the two index files. It can't tell when a listed status is old.
+
+Only interview notes and PDFs of listed applications can be opened. Email addresses, phone numbers and GPA values are hidden from text, but not from inside PDFs.
 
 ## Data and portability
 
