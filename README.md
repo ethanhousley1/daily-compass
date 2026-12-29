@@ -2,6 +2,21 @@
 
 A small, local daily workspace: do one task, organize the day, keep your vision in sight.
 
+![The Today page: one task with working notes, the day's task list, a vision board and goals](docs/screenshots/today.png)
+
+| Job hunt overview | Applications |
+| --- | --- |
+| ![This week's plan, application counts and next actions](docs/screenshots/job-hunt.png) | ![Applications with search, filters, statuses and next steps](docs/screenshots/applications.png) |
+
+<details>
+<summary>At phone width</summary>
+
+<img src="docs/screenshots/phone.png" alt="The Today page stacked in one column at phone width" width="300">
+
+</details>
+
+Everything in these pictures is made up.
+
 ## Run
 
 ### Docker
@@ -32,6 +47,16 @@ npm start
 ```
 
 Open http://localhost:4317. For development, run `npm run dev` instead.
+
+### Try it with sample data
+
+```sh
+npm ci
+npm run build
+npm run demo
+```
+
+Open http://localhost:4318. The demo uses made-up data in a temporary folder and never touches your own workspace. Nothing you change in it is kept.
 
 ## Layout
 
@@ -78,6 +103,10 @@ npm run build
 ```
 
 React + TypeScript + Vite; Node HTTP server + SQLite. No platform-specific runtime. Integrations with calendar, LinkedIn, and Muse AI are deferred.
+
+## Screenshots
+
+`npm run screenshots` rebuilds the app, starts the demo and retakes the pictures in `docs/screenshots/`. It uses Google Chrome; set `BROWSER_CHANNEL=msedge` for Edge.
 
 ## License
 

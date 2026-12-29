@@ -465,7 +465,7 @@ function Plan({ plan, today }: { plan: NonNullable<Data["plan"]>; today: string 
   return (
     <>
       {ended && (
-        <p className="jh-hint">This plan has ended. Ask Claude for a new one.</p>
+        <p className="jh-hint">This plan has ended. Add a new week plan file to replace it.</p>
       )}
       {now && <Section s={now} label="Today" open />}
       {later.map((s, i) => (
@@ -485,7 +485,7 @@ function Plan({ plan, today }: { plan: NonNullable<Data["plan"]>; today: string 
           ))}
         </details>
       )}
-      <p className="jh-hint">Tell Claude when something is done and it will be ticked here.</p>
+      <p className="jh-hint">To check something off, edit the week plan file, then choose Refresh.</p>
     </>
   );
 }
