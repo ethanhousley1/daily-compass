@@ -127,8 +127,8 @@ const initial: State = {
   ],
   visions: [
     {
-      id: "dallas",
-      title: "Build a life in Dallas",
+      id: "city",
+      title: "Build a life you love",
       note: "Meaningful work. New connections. A place to call home.",
       area: "Career",
       style: "city",

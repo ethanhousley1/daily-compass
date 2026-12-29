@@ -45,7 +45,18 @@ There is no hero section or small-wins section. Daily notes and task notes save 
 
 ## Job hunt tab
 
-The tab reads a job-hunt folder on this computer each time it loads. It expects the folder next to this one, at `../job-hunt`. To use another location, set `JOB_HUNT_DIR` before starting (Docker Compose reads it too). Docker mounts the folder read-only, and none of its contents go into the image, the database or Git.
+This tab is optional; the rest of the app works without it. It reads a job-hunt folder on this computer each time it loads, and none of the folder's contents go into the image, the database or Git.
+
+The app looks for the folder next to this one, at `../job-hunt`. To use another location, set `JOB_HUNT_DIR` to its path.
+
+With Docker, connect the folder by adding a `.env` file here (Git ignores it), then run the usual `docker compose up -d --build`. Docker mounts the folder read-only.
+
+```sh
+COMPOSE_FILE=compose.yaml:compose.job-hunt.yaml
+JOB_HUNT_DIR=../job-hunt
+```
+
+On Windows, separate the two file names with `;` instead of `:`.
 
 It reads `applications/STATUS_INDEX.md`, `leads/PEOPLE.md`, `leads/CONTACT_TRACKER.md` (lead IDs only), `roles/JOBS_TO_APPLY.md`, `TO_DO.md`, the newest `WEEK_PLAN_*.md` and `interviews/`. Edit those files to change what the tab shows, then choose Refresh. A warning appears when an application folder or a lead is missing from the two index files. It can't tell when a listed status is old.
 
@@ -67,3 +78,7 @@ npm run build
 ```
 
 React + TypeScript + Vite; Node HTTP server + SQLite. No platform-specific runtime. Integrations with calendar, LinkedIn, and Muse AI are deferred.
+
+## License
+
+[MIT](LICENSE)

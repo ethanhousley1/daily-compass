@@ -224,7 +224,7 @@ export async function loadJobHunt(root, today) {
   if (!(await list(root, ".")).length)
     return {
       available: false,
-      warnings: ["Couldn't open the job-hunt folder."],
+      warnings: ["No job-hunt folder is connected. This tab is optional; the README explains how to set it up."],
     };
   const [index, peopleText, contacts, jobsText, todo] = await Promise.all(
     [

@@ -1,0 +1,13 @@
+# Optional: connects a job-hunt folder to the Job hunt tab, read-only.
+# See "Job hunt tab" in README.md.
+services:
+  compass:
+    volumes:
+      - type: bind
+        source: ${JOB_HUNT_DIR:-../job-hunt}
+        target: /job-hunt
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      JOB_HUNT_DIR: /job-hunt
