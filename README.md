@@ -40,7 +40,7 @@ Open http://localhost:4317.
 
 ## What's inside
 
-- **Today:** one task at a time, your task list, a daily routine, notes and a vision board.
+- **Today:** drag one task at a time into Do now, with your task list, a daily routine, notes and a vision board.
 - **Job hunt:** applications, people and a weekly plan, read from a folder of Markdown files. Optional; [set it up here](docs/job-hunt.md).
 - **Follow-ups:** who you need to get back to, and who you're waiting on.
 - **Goals:** weekly, monthly or longer-term. Finishing a task can count toward one.

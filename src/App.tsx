@@ -4,7 +4,7 @@ import {
   ArrowUpRight,
   Plus,
   Check,
-  ChevronRight,
+  GripVertical,
   MoreHorizontal,
   X,
   Trash2,
@@ -13,6 +13,7 @@ import {
   Upload,
   Target,
   RotateCcw,
+  Undo2,
 } from "lucide-react";
 import JobHunt from "./JobHunt";
 type Item = { id: string; [key: string]: any };
@@ -30,7 +31,8 @@ type State = {
       done: string[];
       short: boolean;
       notes?: string;
-      focusId?: string;
+      focusId?: string; // A task or a daily process step
+      stepNotes?: Record<string, string>; // Working notes by step id
     }
   >;
   events: Item[];
@@ -228,6 +230,7 @@ export default function App() {
     [history, setHistory] = useState(false),
     [taskText, setTaskText] = useState(""),
     [taskTab, setTaskTab] = useState("today"),
+    [dragging, setDragging] = useState<"list" | "focus" | null>(null),
     [settings, setSettings] = useState(false);
   useEffect(() => {
     if (!modal) return;
@@ -548,17 +551,64 @@ export default function App() {
   const areaOptions = s.areas.map((x) => ({ value: x, label: x }));
 
   const todayTasks = s.tasks.filter((t) => t.date === dayKey && matches(t));
-  const activeTasks = todayTasks.filter((t) => !t.done);
-  const focus = activeTasks.find((t) => t.id === day.focusId) || activeTasks[0];
-  const visibleTasks = s.tasks
-    .filter(matches)
-    .filter((t) =>
-      taskTab === "done"
-        ? t.done
-        : taskTab === "inbox"
-          ? !t.done && !t.date
-          : !t.done && t.date === dayKey,
-    );
+  // The item in "Do now" leaves its own list until it is finished or put back.
+  const focusTask = s.tasks.find(
+    (t) => t.id === day.focusId && !t.done && (!t.date || t.date === dayKey),
+  );
+  const focusStep = focusTask
+    ? undefined
+    : s.routines.find((r) => r.id === day.focusId && !day.done.includes(r.id));
+  const focus = focusTask || focusStep;
+  const tasksIn = (tab: string) =>
+    s.tasks
+      .filter(matches)
+      .filter((t) =>
+        tab === "done"
+          ? t.done
+          : !t.done &&
+            t.id !== focus?.id &&
+            (tab === "inbox" ? !t.date : t.date === dayKey),
+      );
+  const visibleTasks = tasksIn(taskTab);
+  const dragFrom = (from: "list" | "focus", id: string) => ({
+    draggable: true,
+    onDragStart: (e: React.DragEvent) => {
+      e.dataTransfer.setData("application/x-daily-compass", id);
+      e.dataTransfer.effectAllowed = "move";
+      setDragging(from);
+    },
+    onDragEnd: () => setDragging(null),
+  });
+  const dropFrom = (from: "list" | "focus", drop: (id: string) => void) => ({
+    onDragOver: (e: React.DragEvent) => {
+      if (dragging === from) e.preventDefault();
+    },
+    onDrop: (e: React.DragEvent) => {
+      if (dragging !== from) return;
+      e.preventDefault();
+      setDragging(null);
+      drop(e.dataTransfer.getData("application/x-daily-compass"));
+    },
+  });
+  const focusOn = (id: string) => changeDay({ focusId: id });
+  // Not a <button>: Firefox can't start a drag from one.
+  const focusName = (className: string, item: Item) => (
+    <span
+      className={className}
+      role="button"
+      tabIndex={0}
+      title={item.note || undefined}
+      aria-label={`Do now: ${item.title}`}
+      onClick={() => focusOn(item.id)}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        focusOn(item.id);
+      }}
+    >
+      {item.title}
+    </span>
+  );
   function addTask(e: React.FormEvent) {
     e.preventDefault();
     if (!taskText.trim()) return;
@@ -573,23 +623,35 @@ export default function App() {
     update((p) => ({ ...p, tasks: [...p.tasks, item] }));
     setTaskText("");
   }
+  function toggleStep(id: string) {
+    const done = day.done.includes(id);
+    changeDay({
+      done: done ? day.done.filter((x) => x !== id) : [...day.done, id],
+      ...(day.focusId === id && { focusId: "" }),
+    });
+  }
   function toggleTask(t: Item) {
+    const focused = day.focusId === t.id;
+    // Older versions copied a step into a task, linked by routineId.
+    const steps = day.done.filter((x) => x !== t.routineId);
     update((p) => ({
       ...p,
-      tasks: p.tasks.map((x) => (x.id === t.id ? { ...x, done: !t.done } : x)),
-      days: t.routineId
-        ? {
-            ...p.days,
-            [dayKey]: {
-              ...(p.days[dayKey] || day),
-              done: t.done
-                ? (p.days[dayKey] || day).done.filter((x) => x !== t.routineId)
-                : Array.from(
-                    new Set([...(p.days[dayKey] || day).done, t.routineId]),
-                  ),
-            },
-          }
-        : p.days,
+      tasks: p.tasks.map((x) =>
+        x.id === t.id
+          ? { ...x, done: !t.done, date: x.date || (focused ? dayKey : "") }
+          : x,
+      ),
+      days:
+        t.routineId || focused
+          ? {
+              ...p.days,
+              [dayKey]: {
+                ...(p.days[dayKey] || day),
+                done: t.routineId && !t.done ? [...steps, t.routineId] : steps,
+                focusId: focused ? "" : day.focusId,
+              },
+            }
+          : p.days,
       events: t.done
         ? p.events.filter((e) => e.task !== t.id)
         : t.goal
@@ -600,12 +662,14 @@ export default function App() {
           : p.events,
     }));
   }
-  function taskNotes(text: string) {
-    if (focus)
+  function focusNotes(text: string) {
+    if (focusStep)
+      changeDay({ stepNotes: { ...day.stepNotes, [focusStep.id]: text } });
+    else if (focusTask)
       update((p) => ({
         ...p,
         tasks: p.tasks.map((t) =>
-          t.id === focus.id ? { ...t, notes: text } : t,
+          t.id === focusTask.id ? { ...t, notes: text } : t,
         ),
       }));
   }
@@ -794,6 +858,17 @@ export default function App() {
                   <small>{date}</small>
                   <h2>Daily notes</h2>
                   <p>{d.notes || "No notes recorded."}</p>
+                  {Object.entries(d.stepNotes || {})
+                    .filter(([, text]) => text.trim())
+                    .map(([id, text]) => (
+                      <p key={id}>
+                        <strong>
+                          {s.routines.find((r) => r.id === id)?.title ||
+                            "Removed step"}
+                        </strong>
+                        {"\n" + text}
+                      </p>
+                    ))}
                   <small>
                     {s.tasks.filter((t) => t.date === date && t.done).length}{" "}
                     tasks completed · {d.done.length} process steps
@@ -805,26 +880,48 @@ export default function App() {
           <JobHunt today={dayKey} />
         ) : page === "today" ? (
           <div className="workspace">
-            <section className="focus-pane" aria-label="Task workspace">
+            <section
+              className={
+                "focus-pane " + (dragging === "list" ? "drop-target" : "")
+              }
+              aria-label="Task workspace"
+              {...dropFrom("list", focusOn)}
+            >
               <div className="pane-heading">
                 <h2>Do now</h2>
                 <span>
-                  {focus ? "One task at a time" : "Pick a task to begin"}
+                  {dragging === "list" ? "Drop it here" : "One task at a time"}
                 </span>
               </div>
               {focus ? (
                 <>
                   <div className="focus-title">
                     <span className="tag">{focus.area}</span>
-                    <button
-                      className="icon-button"
-                      aria-label="Edit current task"
-                      onClick={() => open("tasks", focus)}
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <h3>{focus.title}</h3>
+                    <span className="focus-actions">
+                      <button
+                        className="icon-button"
+                        aria-label="Put back in the list"
+                        title="Put back in the list"
+                        onClick={() => focusOn("")}
+                      >
+                        <Undo2 size={15} />
+                      </button>
+                      <button
+                        className="icon-button"
+                        aria-label="Edit current task"
+                        title="Edit"
+                        onClick={() =>
+                          open(focusStep ? "routines" : "tasks", focus)
+                        }
+                      >
+                        <Pencil size={15} />
+                      </button>
+                    </span>
+                    <h3 {...dragFrom("focus", focus.id)}>{focus.title}</h3>
                   </div>
+                  {focusStep?.note && (
+                    <p className="step-note">{focusStep.note}</p>
+                  )}
                   {focus.source && /^https?:\/\//.test(focus.source) && (
                     <a
                       className="work-link"
@@ -840,8 +937,12 @@ export default function App() {
                     <textarea
                       aria-label="Task working notes"
                       placeholder="Draft the message. Outline the answer. Break the task into steps…"
-                      value={focus.notes || ""}
-                      onChange={(e) => taskNotes(e.target.value)}
+                      value={
+                        (focusStep
+                          ? day.stepNotes?.[focusStep.id]
+                          : focus.notes) || ""
+                      }
+                      onChange={(e) => focusNotes(e.target.value)}
                     />
                   </label>
                   <div className="focus-footer">
@@ -852,7 +953,9 @@ export default function App() {
                     </span>
                     <button
                       className="solid-button"
-                      onClick={() => toggleTask(focus)}
+                      onClick={() =>
+                        focusStep ? toggleStep(focus.id) : toggleTask(focus)
+                      }
                     >
                       <Check size={16} />
                       Complete task
@@ -862,22 +965,21 @@ export default function App() {
               ) : (
                 <div className="focus-empty">
                   <Target size={27} />
-                  <h3>What do you want to get done?</h3>
+                  <h3>Drag a task here</h3>
                   <p>
-                    Add a task to your day, or start a step from your daily
-                    process.
+                    Pick one from your day or your daily process. You can also
+                    click its name.
                   </p>
-                  <button
-                    className="solid-button"
-                    onClick={() => open("tasks")}
-                  >
-                    <Plus size={15} />
-                    Add your first task
-                  </button>
                 </div>
               )}
             </section>
-            <section className="organize-pane" aria-label="Daily organization">
+            <section
+              className={
+                "organize-pane " + (dragging === "focus" ? "drop-target" : "")
+              }
+              aria-label="Daily organization"
+              {...dropFrom("focus", () => focusOn(""))}
+            >
               <div className="pane-heading">
                 <h2>Organize your day</h2>
                 <span>
@@ -899,19 +1001,7 @@ export default function App() {
                     key={key}
                   >
                     {label}
-                    <span>
-                      {
-                        s.tasks
-                          .filter(matches)
-                          .filter((t) =>
-                            key === "done"
-                              ? t.done
-                              : key === "inbox"
-                                ? !t.done && !t.date
-                                : !t.done && t.date === dayKey,
-                          ).length
-                      }
-                    </span>
+                    <span>{tasksIn(key).length}</span>
                   </button>
                 ))}
               </div>
@@ -935,10 +1025,10 @@ export default function App() {
                 {visibleTasks.map((t) => (
                   <div
                     key={t.id}
-                    className={
-                      "task-row " + (focus?.id === t.id ? "focused" : "")
-                    }
+                    className="task-row"
+                    {...(!t.done && dragFrom("list", t.id))}
                   >
+                    {!t.done && <GripVertical className="grip" size={12} />}
                     <button
                       className={"check " + (t.done ? "checked" : "")}
                       aria-label={`${t.done ? "Reopen" : "Complete"} ${t.title}`}
@@ -946,32 +1036,15 @@ export default function App() {
                     >
                       {t.done && <Check size={13} />}
                     </button>
-                    <button
-                      className="task-name"
-                      onClick={() => {
-                        if (t.done) open("tasks", t);
-                        else if (!t.date) {
-                          update((p) => ({
-                            ...p,
-                            tasks: p.tasks.map((x) =>
-                              x.id === t.id ? { ...x, date: dayKey } : x,
-                            ),
-                            days: {
-                              ...p.days,
-                              [dayKey]: {
-                                ...(p.days[dayKey] || day),
-                                focusId: t.id,
-                              },
-                            },
-                          }));
-                          setTaskTab("today");
-                        } else changeDay({ focusId: t.id });
-                      }}
-                    >
-                      {t.title}
-                    </button>
-                    {focus?.id === t.id && (
-                      <span className="now-label">Now</span>
+                    {t.done ? (
+                      <button
+                        className="task-name"
+                        onClick={() => open("tasks", t)}
+                      >
+                        {t.title}
+                      </button>
+                    ) : (
+                      focusName("task-name", t)
                     )}
                     <button
                       className="icon-button"
@@ -1014,59 +1087,44 @@ export default function App() {
                     {day.short ? "Small day" : "Full day"}
                   </button>
                 </div>
-                {routine.map((r) => (
-                  <div className="process-row" key={r.id}>
-                    <button
-                      className={
-                        "check " + (day.done.includes(r.id) ? "checked" : "")
-                      }
-                      aria-label={`${day.done.includes(r.id) ? "Uncomplete" : "Complete"} step ${r.title}`}
-                      onClick={() =>
-                        changeDay({
-                          done: day.done.includes(r.id)
-                            ? day.done.filter((x) => x !== r.id)
-                            : [...day.done, r.id],
-                        })
-                      }
-                    >
-                      {day.done.includes(r.id) && <Check size={12} />}
-                    </button>
-                    <button
-                      className="process-name"
-                      title={r.note}
-                      onClick={() => open("routines", r)}
-                    >
-                      {r.title}
-                    </button>
-                    <button
-                      className="start-step"
-                      onClick={() => {
-                        const t = {
-                          id: uid(),
-                          title: r.title,
-                          notes: r.note,
-                          area: r.area,
-                          date: dayKey,
-                          done: false,
-                          routineId: r.id,
-                        };
-                        update((p) => ({
-                          ...p,
-                          tasks: [...p.tasks, t],
-                          days: {
-                            ...p.days,
-                            [dayKey]: {
-                              ...(p.days[dayKey] || day),
-                              focusId: t.id,
-                            },
-                          },
-                        }));
-                      }}
-                    >
-                      Start <ChevronRight size={12} />
-                    </button>
-                  </div>
-                ))}
+                {routine
+                  .filter((r) => r.id !== focus?.id)
+                  .map((r) => {
+                    const done = day.done.includes(r.id);
+                    return (
+                      <div
+                        className="process-row"
+                        key={r.id}
+                        {...(!done && dragFrom("list", r.id))}
+                      >
+                        <GripVertical
+                          className={"grip " + (done ? "hidden" : "")}
+                          size={12}
+                        />
+                        <button
+                          className={"check " + (done ? "checked" : "")}
+                          aria-label={`${done ? "Uncomplete" : "Complete"} step ${r.title}`}
+                          onClick={() => toggleStep(r.id)}
+                        >
+                          {done && <Check size={12} />}
+                        </button>
+                        {done ? (
+                          <span className="process-name" title={r.note}>
+                            {r.title}
+                          </span>
+                        ) : (
+                          focusName("process-name", r)
+                        )}
+                        <button
+                          className="icon-button"
+                          aria-label={`Edit step ${r.title}`}
+                          onClick={() => open("routines", r)}
+                        >
+                          <MoreHorizontal size={15} />
+                        </button>
+                      </div>
+                    );
+                  })}
               </div>
               <label className="day-notes">
                 Day notes
