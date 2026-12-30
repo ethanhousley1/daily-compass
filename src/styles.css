@@ -250,6 +250,16 @@ main {
   margin-bottom: 15px;
   overflow-wrap: anywhere;
 }
+.focus-actions {
+  display: flex;
+  gap: 2px;
+}
+.step-note {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #7c8970;
+  margin-bottom: 18px;
+}
 .working-notes {
   display: flex;
   flex-direction: column;
@@ -403,8 +413,26 @@ main {
   padding: 5px 2px;
   border-bottom: 1px solid #f0f2ec;
 }
-.task-row.focused {
+[draggable="true"],
+[draggable="true"] [role="button"] {
+  cursor: grab;
+}
+[role="button"]:focus-visible {
+  outline: 2px solid #6e8e58;
+  outline-offset: 3px;
+}
+.grip {
+  color: #c3cbb9;
+  flex-shrink: 0;
+  margin-right: -3px;
+}
+.grip.hidden {
+  visibility: hidden;
+}
+.drop-target {
   background: #f4f7ef;
+  outline: 2px dashed #8fa27f;
+  outline-offset: -8px;
 }
 .check {
   width: 17px;
@@ -429,10 +457,6 @@ main {
   line-height: 1.5;
   padding: 0;
   overflow-wrap: anywhere;
-}
-.now-label {
-  font-size: 8px;
-  color: #889d73;
 }
 .empty-line {
   padding: 15px 0;
@@ -488,17 +512,6 @@ main {
   padding: 0;
   line-height: 1.4;
   color: #7c8970;
-}
-.start-step {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  color: #9fab91;
-  font-size: 9px;
-  padding: 4px 0 4px 6px;
-}
-.start-step:hover {
-  color: #4c6b3e;
 }
 .day-notes {
   display: flex;
